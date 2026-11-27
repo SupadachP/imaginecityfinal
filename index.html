@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Imagine City: คืนสุดท้ายก่อนสีจะหายไป</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;700&family=Young+Serif&family=Caveat+Brush&family=Sriracha&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* ================= BACKGROUND: slowly gains colour with progress ================= */
+    :root {
+      --p: 0;
+      --hue: 330;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 0%, hsl(var(--hue) var(--sat) 82% / .75), transparent 62%),
+        linear-gradient(180deg, #d4d4d4, #e6e6e6);
+      transition: background .8s;
+    }
+
+    /* ================= PROGRESS BAR: white track, dark fill, colour appears at the tip ================= */
+    .bar {
+      height: 18px;
+      background: #fff;
+      border: 1px solid #b8b8be;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: clamp(36px, 9vh, 80px);
+    }
+
+    .bar i {
+      border-radius: 999px;
+      /* gradient is pinned to the full track (JS sets background-size):
+     dark -> blue -> pink -> orange is revealed as the fill grows */
+      background: linear-gradient(90deg, #231f20 0%, #231f20 60%, #3b5cab 78%, #c0699f 90%, #cf7048 100%);
+      transition: width .8s ease, background-size .8s ease;
+      filter: none !important;
+    }
+
+    /* ================= SCENE TRANSITIONS ================= */
+    #app.out {
+      opacity: 0;
+      transform: translateY(-14px);
+      filter: blur(6px);
+      transition: opacity .45s ease, transform .45s ease, filter .45s ease;
+    }
+
+    #app.in {
+      animation: appin .75s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    @keyframes appin {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+      }
+    }
+
+    #app.in .ill {
+      animation: illin .9s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    @keyframes illin {
+      from {
+        opacity: 0;
+        scale: 1.08;
+      }
+
+      to {
+        opacity: 1;
+        scale: 1;
+      }
+    }
+
+    #app.in .tx {
+      animation: fadeup .6s .1s backwards;
+    }
+
+    #app.in .opt {
+      animation: fadeup .55s var(--d, 0ms) backwards;
+    }
+
+    @keyframes fadeup {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ================= CHAPTER OPENER: fade in, hold, fade out (no button) ================= */
+    .cp.hold {
+      animation: holdfx var(--t, 3500ms) ease both;
+      cursor: pointer;
+    }
+
+    @keyframes holdfx {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      18% {
+        opacity: 1;
+        transform: none;
+      }
+
+      82% {
+        opacity: 1;
+        transform: none;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+    }
+
+    /* ================= CHOICE BUTTON: outline pill -> dark fill sweeps left to right
+                      (dark -> grey edge) -> settles to solid dark ================= */
+    .opt {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      border: 2px solid #55555c;
+      background: transparent;
+      transition: opacity .4s, color .25s .15s, border-color .3s;
+    }
+
+    .opt::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: -1;
+      width: 0;
+      background: linear-gradient(90deg, #231f20 0%, #231f20 30%, #9c9c9c 100%);
+      /* leading edge is grey */
+      transition: width .7s cubic-bezier(.4, 0, .2, 1);
+      /* sweep speed */
+    }
+
+    .opt::after {
+      /* grey edge settles into solid dark after the sweep */
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: #231f20;
+      opacity: 0;
+      transition: opacity .3s .6s;
+    }
+
+    .opt.fill::before {
+      width: 100%;
+    }
+
+    .opt.fill::after {
+      opacity: 1;
+    }
+
+    .opt.fill {
+      color: #fff;
+      border-color: #231f20;
+    }
+
+    .opt.dim {
+      opacity: .3;
+      pointer-events: none;
+    }
+
+    /* ================= FINAL RESULT LAYOUT ================= */
+    .res {
+      text-align: center;
+      padding: 2vh 0 4vh;
+    }
+
+    .rs-eye {
+      font-weight: 500;
+      font-size: 15px;
+      color: var(--mute);
+      margin: 0 0 18px;
+      animation: fadeup .7s .1s backwards;
+    }
+
+    .rs {
+      margin: 0 auto 40px;
+      max-width: 520px;
+    }
+
+    .rs>* {
+      animation: fadeup .7s backwards;
+    }
+
+    .rs> :nth-child(1) {
+      animation-delay: .35s;
+    }
+
+    .rs> :nth-child(2) {
+      animation-delay: .65s;
+    }
+
+    .rs> :nth-child(3) {
+      animation-delay: .95s;
+    }
+
+    .rs> :nth-child(4) {
+      animation-delay: 1.2s;
+    }
+
+    .rs> :nth-child(5) {
+      animation-delay: 1.4s;
+    }
+
+    .rs> :nth-child(6) {
+      animation-delay: 1.6s;
+    }
+
+    .rs> :nth-child(7) {
+      animation-delay: 1.8s;
+    }
+
+    .rs-name {
+      font-size: clamp(28px, 7vw, 40px);
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .rs-ill {
+      width: min(70vw, 280px);
+      margin: 0 auto 14px;
+    }
+
+    .rs-ill img {
+      width: 100%;
+      height: auto;
+      max-height: 280px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .rs-w {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--mute);
+      margin: 0 auto 26px;
+      max-width: 46ch;
+    }
+
+    .rs-t {
+      font-size: clamp(22px, 5.5vw, 28px);
+      color: var(--rc, #5b3b8c);
+      margin: 0 0 6px;
+    }
+
+    .rs-d {
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0 auto 18px;
+      max-width: 46ch;
+    }
+
+    .rs-j {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .rs-j .job {
+      margin: 0;
+    }
+
+    .rs-m {
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .res .go {
+      margin: 6px 4px;
+    }
+
+    .res .go.alt {
+      margin-left: 4px;
+    }
+
+    .res>.tx {
+      animation: fadeup .7s 2.1s backwards;
+    }
+
+    .res>.btns {
+      animation: fadeup .7s 2.3s backwards;
+    }
+  </style>
+  <style>
+    :root {
+      --bg: #dedede;
+      --ink: #2a2a30;
+      --mute: #6b6b75;
+      --card: #f6f6f7;
+      --line: #c9c9cf;
+      --hue: 0;
+      --sat: 0%;
+      --ac: hsl(var(--hue) var(--sat) 48%);
+      --ac2: hsl(calc(var(--hue) + 60) var(--sat) 62%);
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Prompt, "Noto Sans Thai", system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 0%, var(--ac2), transparent 55%), var(--bg);
+      color: var(--ink);
+      transition: background .8s;
+      line-height: 1.6
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 24px 18px 48px
+    }
+
+    .bar {
+      height: 6px;
+      background: var(--line);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 22px
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--ac);
+      transition: width .5s, background .8s
+    }
+
+    .ch {
+      color: var(--mute);
+      font-size: 14px;
+      margin: 0 0 4px
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 10px
+    }
+
+    h2 {
+      font-size: 22px;
+      line-height: 1.3;
+      margin: 0 0 8px
+    }
+
+    .tx {
+      margin: 0 0 20px;
+      font-size: 17px
+    }
+
+    .lamp {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ac2);
+      box-shadow: 0 0 14px var(--ac2);
+      margin-right: 8px;
+      vertical-align: middle
+    }
+
+    button,
+    select,
+    input[type=text] {
+      font: inherit;
+      color: inherit
+    }
+
+    .opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin: 0 0 10px;
+      padding: 14px 16px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color .15s, transform .15s
+    }
+
+    .opt:hover,
+    .opt:focus-visible {
+      border-color: var(--ac);
+      outline: none;
+      transform: translateX(3px)
+    }
+
+    .go {
+      background: var(--ac);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 17px
+    }
+
+    .go.alt {
+      background: transparent;
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+      margin-left: 8px
+    }
+
+    .f {
+      margin: 0 0 16px
+    }
+
+    .f label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 6px
+    }
+
+    .f select,
+    .f input[type=text] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--card)
+    }
+
+    .chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 12px 6px 0;
+      font-size: 15px
+    }
+
+    .job {
+      display: inline-block;
+      margin: 0 6px 6px 0;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      font-size: 15px
+    }
+
+    .job.first {
+      border-color: var(--ac);
+      font-weight: 500
+    }
+
+    .end {
+      background: var(--card);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px
+    }
+
+    .dbg {
+      font-size: 13px;
+      color: var(--mute);
+      white-space: pre-wrap
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, var(--ac2), transparent 60%), linear-gradient(180deg, var(--bg), var(--card))
+    }
+
+    .logo {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .logo img {
+      height: 44px;
+      max-width: 150%;
+      object-fit: contain
+    }
+
+    .cv .lg {
+      font-size: clamp(28px, 6vw, 44px)
+    }
+
+    .cv .lg img {
+      width: min(88vw, 560px);
+      /* bigger: up to 560px wide, 88% of the screen on phones */
+      height: auto;
+      max-height: 50vh;
+      /* never taller than half the screen */
+      object-fit: contain
+    }
+
+    .cv {
+      padding-top: 8vh
+    }
+
+    /* optional: less empty space above, since the logo is larger */
+
+
+    .bar {
+      height: 14px;
+      background: transparent;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      margin-bottom: 8px
+    }
+
+    .bar i {
+      background: var(--ink);
+      border-radius: 8px
+    }
+
+    .cover .bar,
+    .cover .logo {
+      visibility: hidden
+    }
+
+    .cv,
+    .cp {
+      text-align: center;
+      padding: 12vh 0 4vh
+    }
+
+    .title {
+      font-family: Sriracha, Prompt, cursive;
+      font-size: clamp(34px, 8vw, 64px);
+      line-height: 1.2;
+      margin: 8px 0 28px
+    }
+
+    .big {
+      font-family: 'Young Serif', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(40px, 10vw, 68px);
+      margin: 0
+    }
+
+    .sub {
+      font-size: clamp(18px, 4.5vw, 24px);
+      font-weight: 300;
+      margin: 10px auto 0;
+      max-width: 30ch
+    }
+
+    .ill {
+      width: min(62vw, 300px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: transparent;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 0 auto 24px;
+      font-family: 'Young Serif', Georgia, serif;
+      font-size: 22px;
+      overflow: hidden
+    }
+
+    .ill img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .ill.s {
+      width: 120px;
+      flex: none;
+      font-size: 14px;
+      margin: 0
+    }
+
+    ;
+
+    .cd {
+      display: grid;
+      gap: 8px;
+      align-items: center
+    }
+
+    @media(min-width:760px) {
+      main {
+        max-width: 980px
+      }
+
+      .cd {
+        grid-template-columns: 1fr 1.3fr;
+        gap: 36px
+      }
+
+      .cd .ill {
+        margin: 0 auto
+      }
+    }
+
+    .go {
+      background: var(--ink);
+      color: var(--bg)
+    }
+
+    .opt {
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: transparent;
+      font-size: 16px;
+      border-color: var(--mute)
+    }
+
+    .opt:hover,
+    .opt:focus-visible {
+      transform: none
+    }
+
+    .opt.on {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink)
+    }
+
+    .arw {
+      display: block;
+      margin: 24px auto 0;
+      background: none;
+      border: 0;
+      cursor: pointer;
+      color: var(--ink);
+      padding: 8px 16px
+    }
+
+    .arw:disabled {
+      opacity: .25;
+      cursor: default
+    }
+
+    .arw svg {
+      width: 96px;
+      height: 44px
+    }
+
+    .mk {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px
+    }
+
+    body {
+      background: var(--bg)
+    }
+
+    main {
+      position: relative;
+      z-index: 1
+    }
+
+    #sp {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0
+    }
+
+    .bar {
+      margin-bottom: clamp(36px, 9vh, 80px)
+    }
+
+    .cp {
+      padding-top: 6vh
+    }
+
+    .ill {
+      transform: translate(calc(var(--mx, 0)*12px), calc(var(--my, 0)*12px)) rotate(calc(var(--mx, 0)*3deg));
+      transition: transform .25s ease-out;
+      box-shadow: 0 10px 30px transparent
+    }
+
+    .ill img {
+      pointer-events: none
+    }
+
+    body.dev .ill {
+      cursor: pointer;
+      outline: 2px dashed var(--mute);
+      outline-offset: 4px
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .ill {
+        transform: none;
+        transition: none
+      }
+    }
+
+    /* Progress bar: white track, dark fill, colour revealed at the tip.
+     #pb wins over the earlier ".bar i { background: var(--ink) }" rule. */
+    main .bar {
+      height: 18px;
+      background: #fff;
+      border: 1px solid #b8b8be;
+      border-radius: 999px;
+    }
+
+    #pb {
+      border-radius: 999px;
+      background-image: linear-gradient(90deg, #231f20 0%, #231f20 60%, #3b5cab 80%, #c0699f 91%, #cf7048 100%) !important;
+      background-repeat: no-repeat !important;
+      background-position: left center !important;
+      transition: width 1.2s ease !important;
+    }
+
+    /* Optional back / forward buttons (small, subtle, fixed at the bottom) */
+    .nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .nav button {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--mute);
+      background: rgba(255, 255, 255, .7);
+      color: var(--ink);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      opacity: .65;
+      transition: opacity .2s;
+    }
+
+    .nav button:hover:not(:disabled) {
+      opacity: 1;
+    }
+
+    .nav button:disabled {
+      opacity: .2;
+      cursor: default;
+    }
+
+    .nav svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    body.cover .nav {
+      display: none;
+    }
+
+    main {
+      padding-bottom: 90px;
+    }
+  </style>
+
+  <style>
+    /* keeps your fill/colour transitions and adds lift + shadow */
+    main .opt {
+      transition: opacity .4s, color .25s .15s, border-color .25s, transform .2s ease, box-shadow .2s ease;
+    }
+
+    /* tiny hover: only on devices that really hover (mouse/trackpad), and not once chosen/dimmed */
+    @media (hover: hover) {
+
+      main .opt:hover:not(.fill):not(.dim),
+      main .opt:focus-visible:not(.fill):not(.dim) {
+        transform: translateY(-2px) scale(1.01);
+        box-shadow: 0 6px 16px rgba(35, 31, 32, .16);
+        border-color: #231f20;
+      }
+    }
+
+    /* little press feedback on tap/click */
+    main .opt:active:not(.fill):not(.dim) {
+      transform: scale(.985);
+      box-shadow: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      main .opt {
+        transition: opacity .4s, color .25s .15s, border-color .25s;
+      }
+
+      main .opt:hover:not(.fill):not(.dim),
+      main .opt:active:not(.fill):not(.dim) {
+        transform: none;
+      }
+    }
+
+    .snd {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      right: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--mute);
+      background: rgba(255, 255, 255, .7);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 10;
+      opacity: .75;
+      transition: opacity .2s, transform .2s;
+    }
+
+    .snd:hover {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    .snd svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .snd .off {
+      display: none;
+    }
+
+    .snd.muted .on {
+      display: none;
+    }
+
+    .snd.muted .off {
+      display: block;
+    }
+
+    .ill video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    #app.in .cp.hold .ill img {
+      animation: drift 4s ease-in-out both;
+    }
+
+    @keyframes drift {
+      from {
+        transform: scale(1.0) translateY(6px);
+      }
+
+      to {
+        transform: scale(1.08) translateY(-6px);
+      }
+    }
+
+    .bgc {
+  position: fixed;
+  bottom: 0;
+  width: clamp(130px, 26vw, 340px);   /* smaller on phones, up to 340px on desktop */
+  pointer-events: none;
+  z-index: 0;                         /* behind <main>, which is z-index:1 */
+  opacity: var(--bgo, 1);
+  transition: opacity 1.2s ease;      /* same timing as the progress bar, so it fades slowly */
+}
+.bgc.l { left: 0; }
+.bgc.r { right: 0; }
+.bgc video { display: block; width: 100%; height: auto; }
+/* if your clips have a white/solid background instead of transparency, uncomment: */
+/* .bgc video { mix-blend-mode: multiply; } */
+
+  </style>
+
+</head>
+
+<body>
+  <main>
+    <div class="logo" id="lgh">Imagine City</div>
+    <div class="bar"><i id="pb"></i></div>
+    <div id="app"></div>
+  </main>
+  <script>
+    /* ================= ข้อมูลเกม (แก้ข้อความตรงนี้ได้เลย) ================= */
+    var MJ = { DGA: 'Digital Arts', DGD: 'Digital Graphic Design', IGD: 'Interactive and Game Design', AFX: 'Computer Animation and Visual Effects', DEN: 'Digital Entertainment' };
+    var CODES = ['DGA', 'DGD', 'IGD', 'AFX', 'DEN']; /* ลำดับเดียวกับในเอกสาร */
+
+    var INTRO = {
+      'd': [3, 'ย่านของเธอ', 'ดวงไฟพาเธอเดินเข้าไปในย่านที่ใกล้ตัวเธอที่สุด'],
+      '1.1': [1, 'ตื่นขึ้นมาในเมืองไร้สี', 'ทุกอย่างรอบตัวเธอเป็นสีเทา แต่มือของเธอยังขยับได้ และยังมีอะไรให้ทำอีกเยอะ'],
+      '2.1': [2, 'ปัญหาของชาวเมือง', 'เดินไปได้ไม่กี่ก้าว เธอก็เจอคนที่ต้องการความช่วยเหลือทุกมุมถนน'],
+      '4.1': [4, 'เพื่อนร่วมทาง', 'ประตูหินเปิดออก และเธอไม่ได้เดินต่อคนเดียวอีกแล้ว'],
+      '5.1': [5, 'คืนเทศกาล', 'ฟ้ามืดลงแล้ว ไฟทั่วเมืองเริ่มติด เหลือแค่เวทีใหญ่ที่ยังว่างอยู่']
+    };
+
+    var SCENES = [
+      {
+        id: '1.1', t: 'ฉาก 1.1 ตื่นขึ้นมา', q: 'ดวงไฟลอยมาใกล้ ๆ แล้วกระซิบว่า “เหลือเวลาถึงคืนนี้เท่านั้นนะ ช่วยเมืองนี้ด้วย” สิ่งแรกที่เธอทำคือ…', o: {
+          DGA: 'หยิบชอล์กขึ้นมาแล้วลงสีบนกำแพง', DGD: 'เดินดูป้ายที่ตัวอักษรซีดจนอ่านไม่ออก แล้วลองจัดใหม่ให้อ่านง่ายขึ้น', IGD: 'ถามดวงไฟว่าเมืองนี้มีกติกาอะไร แล้วจะผ่านด่านไปได้ยังไง', AFX: 'ลองดันของรอบตัวเบา ๆ ว่าทำไมทุกอย่างถึงนิ่งสนิทแบบนี้', DEN: 'ตะโกนเรียกคนในเมืองให้มารวมกันที่จัตุรัส'
+        }
+      },
+      {
+        id: '1.2', t: 'ฉาก 1.2 ของติดตัว', q: 'ดวงไฟบอกว่าพกไปได้แค่ชิ้นเดียว เธอเลือกหยิบ…', o: {
+          DGA: 'สมุดสเก็ตช์ที่วาดได้ไม่มีวันหมดหน้า', DGD: 'ชุดสีกับตัวอักษรวิเศษที่ทำให้อะไรก็ดูเข้าที่เข้าทาง', IGD: 'ตลับเกมเก่า ๆ ที่ยังไม่มีใครรู้วิธีเล่น', AFX: 'กล้องฟิล์มที่ถ่ายแล้วภาพเคลื่อนไหวได้', DEN: 'ไมโครโฟนที่เสียงดังไปทั่วทั้งเมือง'
+        }
+      },
+      {
+        id: '1.3', t: 'ฉาก 1.3 ทางแยกห้าสาย', q: 'ปลายจัตุรัสมีถนนห้าสาย แต่ละสายมีกลิ่นกับเสียงไม่เหมือนกัน เธอเดินเข้าสายไหนก่อน', o: {
+          DGA: 'สายที่ผนังทั้งสองข้างเต็มไปด้วยภาพวาด', DGD: 'สายที่เต็มไปด้วยป้ายร้านและโลโก้', IGD: 'สายที่มีเสียงเกมกับแสงไฟหลากสี', AFX: 'สายที่มีเสียงเครื่องฉายหนังกับควันเอฟเฟกต์', DEN: 'สายที่มีเสียงเพลงและผู้คนมายืนรวมกัน'
+        }
+      },
+      {
+        id: '2.1', t: 'ฉาก 2.1 สะพานที่พังครึ่งหนึ่ง', q: 'สะพานข้ามแม่น้ำพังไปครึ่งทาง ฝั่งโน้นมีคนรออยู่ เธอจะข้ามไปยังไง', o: {
+          DGA: 'วาดสะพานขึ้นมาใหม่ด้วยเส้นและสีในแบบของเธอ', DGD: 'ทำป้ายเตือนกับป้ายบอกทางอ้อม ให้ทุกคนเดินตามได้โดยไม่งง', IGD: 'ไขกลไกของสะพานให้กลับมาทำงานอีกครั้ง', AFX: 'ทำภาพสะพานที่ค่อย ๆ ประกอบตัวเองขึ้นมาให้ทุกคนเห็น', DEN: 'ชวนชาวเมืองมาช่วยกันซ่อม แล้วจัดเป็นงานฉลองเล็ก ๆ'
+        }
+      },
+      {
+        id: '2.2', t: 'ฉาก 2.2 เด็กน้อยร้องไห้', q: 'เด็กคนหนึ่งนั่งร้องไห้อยู่ข้างทาง เธอบอกว่าตัวการ์ตูนที่รักที่สุดหายไปจากเมืองแล้ว เธอช่วยหนูน้อยยังไง', o: {
+          DGA: 'วาดตัวการ์ตูนตัวนั้นขึ้นมาใหม่ให้', DGD: 'ทำสติกเกอร์ โปสเตอร์ และของที่ระลึกให้เธอเก็บไว้', IGD: 'สร้างเกมเล็ก ๆ ให้เธอได้เล่นกับตัวการ์ตูนตัวนั้น', AFX: 'ทำให้ตัวการ์ตูนมีชีวิตขึ้นมา เดินและพูดกับเธอได้', DEN: 'ชวนเด็ก ๆ มานั่งล้อมวงฟังเรื่องของตัวการ์ตูนตัวนั้น'
+        }
+      },
+      {
+        id: '2.3', t: 'ฉาก 2.3 ร้านเก่าแก่ที่ใกล้ปิด', q: 'เจ้าของร้านเก่าแก่เล่าว่าไม่มีใครรู้จักร้านเขาแล้ว เธอตอบเขาว่า…', o: {
+          DGA: '“หนูจะวาดภาพให้ร้านนี้มีเอกลักษณ์ไม่เหมือนใคร”', DGD: '“หนูจะทำแบรนด์ใหม่ให้ ตั้งแต่โลโก้ไปจนถึงป้ายหน้าร้าน”', IGD: '“หนูจะทำให้การเดินเข้าร้านเป็นเหมือนเล่นเกมสนุก ๆ”', AFX: '“หนูจะทำคลิปแนะนำร้านที่ดูแล้วขนลุก”', DEN: '“หนูจะจัดงานแล้วช่วยโปรโมต ให้คนแห่กันมา”'
+        }
+      },
+      /* บทที่ 3 (ย่าน) ถูกแทรกตรงนี้อัตโนมัติ ดูตัวแปร DISTRICTS ด้านล่าง */
+      {
+        id: 'gate', t: 'ด่านทดสอบหน้าประตูหิน', after: 'd', q: 'ไม่ว่าเธอจะเดินมาจากย่านไหน ทุกคนต้องเจอประตูหินบานใหญ่ก่อนไปต่อ ประตูถามว่า “เธอพร้อมฝึกอะไรทุกวัน”', o: {
+          DGA: 'วาดรูปและสังเกตโลกรอบตัวให้ละเอียดขึ้น', DGD: 'จัดองค์ประกอบ สีและตัวอักษรให้ลงตัว', IGD: 'คิดเป็นระบบ เป็นขั้นเป็นตอน', AFX: 'ทำให้ภาพเคลื่อนไหวและดูสมจริง', DEN: 'พูด เล่าเรื่อง และประสานคนให้ไปทางเดียวกัน'
+        }
+      },
+      {
+        id: '4.1', t: 'ฉาก 4.1 เจอเพื่อนสี่คน', q: 'ที่ลานน้ำพุเธอเจอนักเดินทางอีกสี่คน แต่ละคนมีของที่ตัวเองยังทำไม่ได้ เธอเลือกเป็นคนที่…', o: {
+          DGA: 'ช่วยวาดภาพให้ทุกคนเห็นตรงกัน', DGD: 'ทำไกด์ให้ทุกอย่างดูลงตัวและเป็นระเบียบ', IGD: 'คิดวิธีให้ทุกคนทำงานด้วยกันแล้วสนุก', AFX: 'ทำตัวอย่างสั้น ๆ ให้เห็นว่าแผนจะออกมาหน้าตาเป็นยังไง', DEN: 'เป็นคนกลางที่ทำให้ทุกคนอยากเดินต่อไปด้วยกัน'
+        }
+      },
+      {
+        id: '4.2', t: 'ฉาก 4.2 เพื่อนเห็นไม่ตรงกัน', q: 'กลางทางมีสองแยก ทีมเถียงกันว่าจะไปทางไหน เธอทำอะไร', o: {
+          DGA: 'วาดแผนที่ให้เห็นภาพว่าแต่ละทางไปไหนบ้าง', DGD: 'ทำตารางเปรียบเทียบให้ตัดสินใจง่ายขึ้น', IGD: 'เสนอให้ลองไปทั้งสองทางแล้วดูผลลัพธ์', AFX: 'ทำภาพจำลองให้เห็นว่าปลายทางของแต่ละทางเป็นยังไง', DEN: 'ฟังทุกคนก่อน แล้วหาจุดที่ทุกคนรับได้'
+        }
+      },
+      {
+        id: '5.1', t: 'ฉาก 5.1 ขึ้นเวที', q: 'เวทีว่างเปล่ากำลังรอเธออยู่ ไฮไลต์ที่เธออยากมอบให้ทั้งเมืองคือ…', o: {
+          DGA: 'ภาพวาดขนาดยักษ์ที่คนทั้งเมืองเงยหน้ามอง', DGD: 'ภาพลักษณ์ใหม่ของเมือง ที่ทำให้ทุกมุมดูมีสไตล์เดียวกัน', IGD: 'เกมที่คนทั้งเมืองเข้ามาเล่นพร้อมกัน', AFX: 'โชว์ภาพเคลื่อนไหวกับเอฟเฟกต์ที่ทำให้ทั้งลานตะลึง', DEN: 'การแสดงสดที่ทุกคนมีส่วนร่วมได้'
+        }
+      },
+      {
+        id: '5.2', t: 'ฉาก 5.2 สีกลับมาแล้ว', q: 'เมื่อสีค่อย ๆ กลับมาทั่วเมือง ผู้คนหันมามองเธอ เธออยากให้พวกเขาจำเธอว่าเป็นใคร', o: {
+          DGA: 'คนที่ให้กำเนิดตัวละครที่ทุกคนรัก', DGD: 'คนที่ทำให้เมืองนี้ดูดีและมีเอกลักษณ์', IGD: 'คนที่สร้างโลกให้ทุกคนได้เข้ามาเล่น', AFX: 'คนที่ทำให้สิ่งที่ดูเป็นไปไม่ได้กลายเป็นจริง', DEN: 'คนที่ทำให้ทุกคนมารวมกันได้'
+        }
+      }
+    ];
+
+    /* บทที่ 3: ย่านของเธอ  (o = [ข้อความ, อาชีพที่ขึ้นก่อน]) */
+    var DISTRICTS = {
+      DGA: {
+        n: 'ย่านศิลป์: ตรอกจินตนาการ', q: 'ศิลปินสูงวัยคนหนึ่งยื่นขวดสีวิเศษให้แล้วถามว่า “เธออยากเป็นคนแบบไหนในเมืองนี้”', o: [
+          ['คนที่สร้างตัวละครให้ทั้งโลกจำได้ (Character Designer)', 'Character Designer'],
+          ['คนที่วาดโลกและฉากหลังให้เรื่องเล่ามีชีวิต (Concept Artist / Background Artist)', 'Concept Artist / Background Artist'],
+          ['คนที่เล่าเรื่องด้วยภาพหลายช่อง (Webtoon / Comic / Storyboard Artist)', 'Webtoon / Comic / Storyboard Artist'],
+          ['คนที่ทำให้ภาพวาดกลายเป็นสินค้าหรือของสะสม (Illustrator / Art Toy / Sticker Creator)', 'Illustrator / Art Toy / Sticker Creator']]
+      },
+      DGD: {
+        n: 'ย่านดีไซน์: ถนนเอกลักษณ์', q: 'นักออกแบบคนหนึ่งยืนอยู่หน้าร้านที่ป้ายยังว่างเปล่า แล้วถามว่า “ถ้าได้ฝากลายเซ็นไว้ที่ไหนสักแห่งในเมืองนี้ เธออยากให้เป็นที่ไหน”', o: [
+          ['ป้ายและโลโก้ที่ทุกคนเห็นทุกวัน (Brand Identity Designer)', 'Brand Identity Designer'],
+          ['หน้าจอแอปและเว็บไซต์ของเมือง (UI Designer)', 'UI Designer'],
+          ['กล่องและแพ็กเกจที่ใคร ๆ ก็อยากเก็บไว้ (Packaging Designer)', 'Packaging Designer'],
+          ['โปสเตอร์ใหญ่กลางเมืองที่คนเดินผ่านแล้วต้องหันมอง (Art Director / Key Visual Designer)', 'Art Director / Key Visual Designer']]
+      },
+      IGD: {
+        n: 'ย่านเกม: สนามแห่งการเล่น', q: 'หัวหน้าสนามเกมเดินมาหา แล้วถามว่า “เกมของเธอจะเริ่มจากอะไร”', o: [
+          ['คิดกติกาและระบบให้คนเล่นแล้วติดใจ (Game Designer / Level Designer)', 'Game Designer / Level Designer'],
+          ['ออกแบบฉากและตัวละครในเกม (Game Artist)', 'Game Artist'],
+          ['สร้างโลกเสมือนที่เดินเข้าไปได้จริง (VR / AR Designer)', 'VR / AR Designer'],
+          ['ดูแลทีมให้เกมไปถึงมือผู้เล่นได้ (Game Producer)', 'Game Producer']]
+      },
+      AFX: {
+        n: 'ย่านภาพยนตร์: กำแพงแห่งเรื่องราว', q: 'ผู้กำกับลึกลับคนหนึ่งยื่นสคริปต์มาให้ แล้วถามว่า “เธออยากคุมฉากไหนของหนังเรื่องนี้”', o: [
+          ['ตัวละครที่ขยับเหมือนมีชีวิตจริง (3D Animator / Rigging Artist)', '3D Animator / Rigging Artist'],
+          ['ของและตัวละครที่ปั้นขึ้นมาจากความว่างเปล่า (3D Modeler / Texture Artist)', '3D Modeler / Texture Artist'],
+          ['ฉากระเบิด ไฟ น้ำ ควัน ที่ทำให้คนดูตกใจ (VFX Artist)', 'VFX Artist'],
+          ['การรวมทุกชั้นภาพให้ดูเหมือนถ่ายจริงชิ้นเดียว (Compositor)', 'Compositor']]
+      },
+      DEN: {
+        n: 'ย่านบันเทิง: เวทีแห่งตัวตน', q: 'พิธีกรประจำเมืองยื่นไมค์มาให้ แล้วถามว่า “บทบาทไหนทำให้เธอใจเต้นแรงที่สุด”', o: [
+          ['คนคิดรายการและคอนเทนต์ที่ทุกคนรอดูทุกสัปดาห์ (Content Creator / Scriptwriter)', 'Content Creator / Scriptwriter'],
+          ['คนจัดงานที่ทำให้คนนับพันได้ประสบการณ์เดียวกัน (Event / Show Producer)', 'Event / Show Producer'],
+          ['คนเบื้องหลังตัวตนเสมือนและสตรีมเมอร์ (Virtual Talent / Streaming Producer)', 'Virtual Talent / Streaming Producer'],
+          ['คนที่ทำให้ชุมชนแฟนคลับเติบโต (Entertainment Marketer / Community Manager)', 'Entertainment Marketer / Community Manager']]
+      }
+    };
+
+    /* ตอนจบ */
+    var ENDINGS = {
+      DGA: {
+        n: 'นักเสกจินตนาการ', d: 'ภาพวาดของเธอคือสีแรกที่ย้อมเมืองให้กลับมามีชีวิต ทุกคนเงยหน้ามองแล้วพูดตรงกันว่า “นี่แหละโลกที่เราเคยฝันถึง”',
+        jobs: ['Illustrator', 'Concept Artist', 'Character Designer', 'Webtoon / Comic Artist', 'Storyboard Artist', 'Background Artist', 'Art Toy Designer', 'Sticker / LINE Creator', "Children's Book Illustrator", 'Visual Development Artist']
+      },
+      DGD: {
+        n: 'นักสร้างอัตลักษณ์แห่งธานี', d: 'ภาพลักษณ์ใหม่ที่เธอออกแบบทำให้ทั้งเมืองมีหน้าตาเป็นของตัวเอง ไม่มีใครสับสนอีกแล้วว่าที่นี่คือที่ไหน',
+        jobs: ['Graphic Designer', 'Brand Identity Designer', 'Art Director', 'UI Designer', 'Packaging Designer', 'Editorial Designer', 'Social Media Designer', 'Motion Graphic Designer', 'Poster / Key Visual Designer', 'Creative Director']
+      },
+      IGD: {
+        n: 'นักสร้างเป้าหมายแห่งเกม', d: 'ทั้งเมืองกลายเป็นสนามเล่นของเธอ ทุกคนหัวเราะ ตื่นเต้น และไม่มีใครอยากให้เกมจบ',
+        jobs: ['Game Designer', 'Level Designer', 'Game Artist', 'UI/UX Designer for Games', 'VR / AR Designer', 'Game Producer', 'Narrative Designer', 'Technical Artist', 'Playtest Designer', 'Esports Content Producer']
+      },
+      AFX: {
+        n: 'ผู้มอบชีวิตแด่ภาพ', d: 'ภาพเคลื่อนไหวของเธอทำให้ท้องฟ้าสว่างวาบ ไม่มีใครเชื่อว่าทั้งหมดนี้เป็นฝีมือคนคนเดียว',
+        jobs: ['3D Animator', '3D Modeler', 'VFX Artist', 'Compositor', 'Rigging Artist', 'Lighting Artist', 'Texture Artist', 'Motion Capture Artist', 'Layout / Previs Artist', 'Visual Effects Supervisor']
+      },
+      DEN: {
+        n: 'ผู้รวมใจให้เป็นหนึ่ง', d: 'เธอไม่ได้ขึ้นเวทีคนเดียว เธอทำให้ทั้งเมืองได้ขึ้นเวทีไปพร้อมกัน',
+        jobs: ['Content Creator', 'Event / Show Producer', 'Streaming Producer', 'VTuber / Virtual Talent Producer', 'Entertainment Marketer', 'Social Media Manager', 'Video Producer', 'Community Manager', 'Scriptwriter', 'Brand Experience Designer']
+      }
+    };
+    /* ชื่อผลลัพธ์ผสม (ใส่รหัสเรียงตามนี้: DGD DGA AFX IGD DEN) */
+    var MIX = { 'DGD+DGA': 'นักออกแบบที่เล่าเรื่องด้วยภาพวาด', 'DGD+AFX': 'นักออกแบบที่ทำให้ภาพขยับ', 'DGD+IGD': 'นักออกแบบประสบการณ์', 'DGD+DEN': 'นักออกแบบที่เล่าเรื่องเก่ง', 'DGA+AFX': 'นักวาดที่ทำให้ภาพมีชีวิต', 'DGA+IGD': 'นักวาดโลกของเกม', 'DGA+DEN': 'ครีเอเตอร์สายวาด', 'AFX+IGD': 'นักสร้างโลกเสมือนจริง', 'AFX+DEN': 'นักเล่าเรื่องด้วยภาพยนตร์', 'IGD+DEN': 'นักสร้างสนามเล่นให้คนมารวมกัน' };
+    var MIXORDER = ['DGD', 'DGA', 'AFX', 'IGD', 'DEN'];
+
+    /* ด่านสุดท้าย: บัตรผ่านนักเดินทาง (ทุกข้อข้ามได้) */
+    var PASS = [
+      { k: 'nick', l: '1. ชื่อเล่นของเธอ', t: 'text' },
+      { k: 'grade', l: '2. ตอนนี้เรียนอยู่ชั้นไหน', t: 'sel', o: ['ม.4', 'ม.5', 'ม.6', 'ปวช.', 'ปวส.', 'อื่นๆ'] },
+      { k: 'track', l: '3. เรียนสายอะไรอยู่', t: 'sel', o: ['ศิลป์-คำนวณ', 'ศิลป์-ภาษา', 'วิทย์-คณิต', 'สายอาชีพ', 'อื่นๆ'] },
+      { k: 'prov', l: '4. อยู่จังหวัดอะไร', t: 'text' },
+      { k: 'src', l: '5. รู้จักคณะนี้จากที่ไหน', t: 'sel', o: ['Facebook', 'Instagram', 'TikTok', 'เพื่อนหรือรุ่นพี่', 'ครูแนะแนว', 'งานกิจกรรม', 'อื่นๆ'] },
+      { k: 'why', l: '6. เลือกคณะโดยดูจากอะไรมากที่สุด (เลือกได้ 2 ข้อ)', t: 'multi', max: 2, o: ['ค่าเทอม', 'ทุนการศึกษา', 'ชื่อเสียงมหาวิทยาลัย', 'อาชีพหลังเรียนจบ', 'ผลงานของรุ่นพี่', 'การเดินทาง', 'ความชอบของตัวเอง', 'ผู้ปกครองสนับสนุน'] },
+      { k: 'stage', l: '7. ตอนนี้อยู่ขั้นไหนของการเลือกคณะ', t: 'sel', o: ['เพิ่งเริ่มหาข้อมูล', 'กำลังเปรียบเทียบหลายที่', 'ตั้งใจสมัครแล้ว', 'รอผลสอบที่อื่นก่อน'] },
+      { k: 'exp', l: '8. เคยทำงานสร้างสรรค์อะไรมาบ้าง', t: 'multi', max: 99, o: ['วาดรูป', 'ออกแบบ', 'ตัดต่อวิดีโอ', 'ทำเกม', 'จัดกิจกรรม', 'ถ่ายคอนเทนต์', 'ยังไม่เคยเลย'] },
+      { k: 'ch', l: '9. อยากรับข่าวสารของคณะทางไหน', t: 'sel', o: ['LINE', 'อีเมล', 'Facebook', 'Instagram', 'โทรศัพท์'] }
+    ];
+
+    /* ================= ตัวเกม ================= */
+    var $ = function (s) { return document.querySelector(s) }, app = $('#app');
+    var sc = {}, picks = [], queue = [], qi = 0, careers = {}, pass = {}, total = 0;
+    function reset() {
+      sc = {}; CODES.forEach(function (c) { sc[c] = 0 }); picks = []; careers = {}; pass = {}; qi = 0; stg = 0;
+      queue = SCENES.map(function (s) { return { type: 'scene', s: s } });
+      /* แทรกบทที่ 3 หลัง 2.3 และก่อนด่านประตูหิน */
+      var gi = queue.findIndex(function (x) { return x.s.id === 'gate' });
+      queue.splice(gi, 0, { type: 'districts' });
+      queue.push({ type: 'pass' }, { type: 'end' }); total = queue.length; setTone(0)
+    }
+    function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } return a }
+    function setTone(p) { $('#pb').style.width = Math.round(p * 100) + '%' }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] }) }
+
+    /* อันดับคะแนน: เสมอกันให้ตัดสินด้วย 5.2 (ถ้ายังไม่มี ใช้ตัวเลือกล่าสุดที่เลือก) */
+    function rank() {
+      var last = {}; picks.forEach(function (p, i) { last[p.m] = i });
+      var t52 = picks.filter(function (p) { return p.id === '5.2' })[0];
+      return CODES.slice().sort(function (a, b) {
+        if (sc[b] !== sc[a]) return sc[b] - sc[a];
+        if (t52) { if (a === t52.m) return -1; if (b === t52.m) return 1 }
+        return (last[b] === undefined ? -1 : last[b]) - (last[a] === undefined ? -1 : last[a])
+      })
+    }
+
+    function next() { qi++; stg = 0; show() }
+    function show() {
+      window.scrollTo(0, 0); var x = queue[qi]; setTone(qi / (total - 1));
+      if (x.type === 'scene') return scene(x.s);
+      if (x.type === 'districts') {
+        var r = rank(), ds = [r[0]]; if (sc[r[0]] - sc[r[1]] <= 1) ds.push(r[1]);
+        var pos = qi; queue.splice(pos, 1);
+        ds.forEach(function (d, i) { queue.splice(pos + i, 0, { type: 'district', d: d }) });
+        total = queue.length; return show()
+      }
+      if (x.type === 'district') {
+        var D = DISTRICTS[x.d];
+        return pre(queue[qi - 1].type === 'district' ? null : INTRO.d, function () { card('d:' + x.d, D.q, D.o.map(function (o) { return { t: o[0], f: function () { careers[x.d] = o[1]; next() } } })) })
+      }
+      if (x.type === 'pass') return passport();
+      if (x.type === 'end') return ending()
+    }
+
+    /* หน้าเปิดบท -> หน้าเล่าเรื่อง+ภาพ -> หน้าเลือก (ตามคอนเซปต์) */
+    var stg = 0, ARROW = '<svg viewBox="0 0 96 44" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 22h94M74 2l20 20-20 20"/></svg>';
+    var NUM = ['One', 'Two', 'Three', 'Four', 'Five'];
+    function arrow(f, dis) { var b = document.createElement('button'); b.className = 'arw'; b.setAttribute('aria-label', 'ถัดไป'); b.innerHTML = ARROW; b.disabled = !!dis; b.onclick = f; app.appendChild(b); return b }
+    /* ===== ILLUSTRATION PNGs =====
+       Put a PNG path or data URI per chapter (ch1..ch5). Optional overrides, which win over the chapter image:
+       a scene id ('1.1','2.3','gate','5.2') or a district ('d:DGA','d:DGD','d:IGD','d:AFX','d:DEN').
+       Example: ch1:'img/ch1.png'  or  '1.1':'data:image/png;base64,....' */
+    var ILL = {
+      // chapter images: used on the narration pages, and as the fallback for any scene left empty
+      ch1: 'illustration/1.1.png', ch2: 'illustration/2.1.png', ch3: 'illustration/3.1.png',
+      ch4: 'illustration/4.1.png', ch5: 'illustration/5.1.png',
+
+      // Chapter 1
+      '1.1': 'illustration/1.2.png', '1.2': 'illustration/1.4.png', '1.3': 'illustration/1.5.png',
+      // Chapter 2
+      '2.1': 'illustration/2.2.png', '2.2': 'illustration/2.3.png', '2.3': 'illustration/2.4.png',
+      // Chapter 3 (one per district question, plus the stone gate)
+      'd:DGA': 'illustration/3.6.png', 'd:DGD': 'illustration/3.5.png', 'd:IGD': 'illustration/3.2.png',
+      'd:AFX': 'illustration/3.2.png', 'd:DEN': 'illustration/3.4.png', 'gate': 'illustration/3.7.png',
+      // Chapter 4
+      '4.1': 'illustration/4.2.png', '4.2': 'illustration/4.3.png',
+      // Chapter 5
+      '5.1': 'illustration/5.2.png', '5.2': 'illustration/5.3.png'
+    };
+    function illSrc(k) { var m = /^ch(\d)$/.exec(k), ch = m ? +m[1] : (/^(d|gate)/.test(k) ? 3 : parseInt(k, 10)); return ILL[k] || ILL['ch' + ch] || '' }
+    function illBox(k) { k = k || ''; var s = illSrc(k); return '<div class="ill" data-k="' + esc(k) + '">' + (s ? '<img alt="" src="' + esc(s) + '">' : '<span>*Illustration*</span>') + '</div>' } /* TODO: ใส่ภาพจริงแทนตรงนี้ */
+    function pre(h, go) {
+      if (!h || stg >= (h[2] ? 2 : 1)) { go(); return }
+      if (stg === 0) { app.innerHTML = '<div class="cp"><h1 class="big">Chapter ' + NUM[h[0] - 1] + '</h1><p class="sub">' + esc(h[1]) + '</p></div>'; arrow(function () { stg = 1; show() }); return }
+      app.innerHTML = '<div class="cp" style="padding-top:4vh">' + illBox('ch' + h[0]) + '<p class="sub">' + esc(h[2]) + '</p></div>'; arrow(function () { stg = 2; show() })
+      
+    }
+    function scene(s) {
+      pre(INTRO[s.id], function () {
+        var ops = shuffle(CODES).map(function (c) { return { t: s.o[c], f: function () { sc[c]++; picks.push({ id: s.id, m: c }); next() } } });
+        card(s.id, s.q, ops)
+      })
+    }
+
+    function card(head, q, ops) {
+      app.innerHTML = '<div class="cd">' + illBox(head) + '<div><p class="tx">' + esc(q) + '</p><div id="ol"></div></div></div>';
+      var sel = null, go;
+      ops.forEach(function (o) {
+        var b = document.createElement('button'); b.className = 'opt'; b.textContent = o.t;
+        b.onclick = function () { sel = o; document.querySelectorAll('.opt').forEach(function (e) { e.classList.remove('on') }); b.classList.add('on'); go.disabled = false };
+        $('#ol').appendChild(b)
+      });
+      go = arrow(function () { if (sel) sel.f() }, true)
+    }
+
+    function passport() {
+      var h = '<p class="ch">ประตูสุดท้าย</p><h2>บัตรผ่านนักเดินทาง</h2><p class="tx">ก่อนเธอจะก้าวขึ้นเวทีใหญ่ ผู้เฝ้าประตูขอดูบัตรผ่านสักใบ กรอกเท่าที่สะดวกได้เลย ข้อไหนไม่อยากตอบก็ข้ามได้</p>';
+      PASS.forEach(function (f) {
+        h += '<div class="f"><label>' + esc(f.l) + '</label>';
+        if (f.t === 'text') h += '<input type="text" data-k="' + f.k + '">';
+        if (f.t === 'sel') h += '<select data-k="' + f.k + '"><option value="">ข้าม</option>' + f.o.map(function (o) { return '<option>' + esc(o) + '</option>' }).join('') + '</select>';
+        if (f.t === 'multi') h += f.o.map(function (o) { return '<label class="chk"><input type="checkbox" data-m="' + f.k + '" value="' + esc(o) + '">' + esc(o) + '</label>' }).join('');
+        h += '</div>'
+      });
+      h += '<button class="go" id="pgo">ขึ้นเวที</button>'; app.innerHTML = h;
+      PASS.filter(function (f) { return f.t === 'multi' }).forEach(function (f) {
+        document.querySelectorAll('[data-m="' + f.k + '"]').forEach(function (c) {
+          c.onchange = function () {
+            var on = document.querySelectorAll('[data-m="' + f.k + '"]:checked'); if (on.length > f.max) { c.checked = false }
+          }
+        })
+      });
+      $('#pgo').onclick = function () {
+        document.querySelectorAll('[data-k]').forEach(function (e) { if (e.value) pass[e.dataset.k] = e.value });
+        PASS.filter(function (f) { return f.t === 'multi' }).forEach(function (f) {
+          var v = [].map.call(document.querySelectorAll('[data-m="' + f.k + '"]:checked'), function (c) { return c.value }); if (v.length) pass[f.k] = v
+        });
+        /* TODO: ส่งข้อมูล pass ไปเก็บที่ระบบของทีมตรงนี้ (เช่น fetch ไป API / Google Form) */
+        next()
+      }
+    }
+
+    function jobsFor(m) {
+      var first = careers[m], all = ENDINGS[m].jobs.slice();
+      var lead = first ? [first] : []; return { lead: lead, rest: all }
+    }
+    function jobsHtml(m) {
+      var j = jobsFor(m), first = j.lead.join(' ').toLowerCase();
+      var h = j.lead.map(function (x) { return '<span class="job first">' + esc(x) + '</span>' }).join('');
+      j.rest.forEach(function (x) {
+        /* ข้ามอาชีพที่ซ้ำกับที่ขึ้นก่อน (เทียบแบบหลวม ๆ) */
+        var dup = j.lead.some(function (l) { return l.toLowerCase().indexOf(x.toLowerCase()) > -1 || x.toLowerCase().indexOf(l.toLowerCase()) > -1 });
+        if (!dup) h += '<span class="job">' + esc(x) + '</span>'
+      }); return h
+    }
+    /* ตัวละครหน้ากากสัตว์ประจำสาขา: ใส่ภาพจริงที่ img (data URI) เมื่อวาดเสร็จ */
+    var CHAR = {
+      DGD: { img: 'illustration/DGD.png', e: 'Chameleon', a: 'กิ้งก่าเปลี่ยนสี (Chameleon)', w: 'กิ้งก่าเด่นเรื่องการปรับตัวและสื่อสารผ่านสีสัน รูปทรง และจังหวะ งานกราฟิกดีไซน์ก็ต้องปรับตัวเข้ากับแบรนด์ สื่อ และแพลตฟอร์มอยู่ตลอดเวลา หัวใจคือการทำให้สารชัดเจนและน่าดึงดูดในพื้นที่ที่จำกัด' },
+      DGA: { img: 'illustration/DGA.png', e: 'Cat', a: 'แมว (Cat)', w: 'แมวมีโลกส่วนตัวสูง มีเสน่ห์เฉพาะตัว และทำอะไรตามจังหวะอารมณ์มากกว่ากรอบกติกาตายตัว งานสาย Digital Arts ก็เน้นการถ่ายทอดตัวตน อารมณ์ และสุนทรียภาพ เปิดพื้นที่ให้ทดลองและสร้างลายเส้นของตัวเองได้เต็มที่' },
+      AFX: { img: 'illustration/AFX.png', e: 'Owl', a: 'นกฮูก (Owl)', w: 'นกฮูกสายตาคมกริบ สังเกตเก่ง และอดทนทำงานละเอียดได้นาน งาน 3D Animation และ VFX ก็ต้องอาศัยความละเอียดระดับเฟรมต่อเฟรม การสังเกตแสงเงาและการเคลื่อนไหว กว่าจะปั้นและเรนเดอร์ออกมาเป็นภาพที่สมจริง' },
+      IGD: { img: 'illustration/IGD.png', e: 'Fox', a: 'สุนัขจิ้งจอก (Fox)', w: 'จิ้งจอกขึ้นชื่อเรื่องความไว ความเจ้าเล่ห์แบบมีชั้นเชิง และการอ่านสถานการณ์รอบตัว ผู้ออกแบบเกมก็ต้องคิดเป็นระบบ คิดเผื่อทางเลือกของผู้เล่น วางกติกา รางวัล และความท้าทายให้คนเล่นอยากกดต่อ' },
+      DEN: { img: 'illustration/DEN.png', e: 'Peacock', a: 'นกยูง (Peacock)', w: 'นกยูงโดดเด่นเรื่องการแสดงออก การดึงสายตา และการเล่าเรื่องผ่านภาพรวมที่ตระการตา งานสาย Digital Entertainment มองภาพใหญ่ของความบันเทิงและประสบการณ์ผู้ชม ผสมคอนเทนต์ ภาพ เสียง และการเล่าเรื่องเพื่อสร้างความประทับใจ' }
+    };
+    function mask(m) { var c = CHAR[m]; return '<div class="mk"><div class="ill s">' + (c.img ? '<img alt="" src="' + c.img + '">' : '<span>*Mask*<br>' + esc(c.e) + '</span>') + '</div><div><p style="margin:0;font-weight:500">' + esc(c.a) + '</p><p style="margin:4px 0 0;font-size:15px;color:var(--mute)">' + esc(c.w) + '</p></div></div>' }
+    function block(m, title, desc) { return '<div class="end">' + mask(m) + '<h2>' + esc(title) + '</h2><p class="tx">' + esc(desc) + '</p><p style="margin:0 0 6px;font-weight:500">อาชีพที่เกี่ยวข้อง</p>' + jobsHtml(m) + '<p style="margin:12px 0 0">เรียนได้ที่: <b>สาขา ' + esc(MJ[m]) + '</b> (School of Digital Media)</p></div>' }
+
+    function ending() {
+      var r = rank(), a = r[0], b = r[1], mixed = sc[a] - sc[b] <= 1;
+      var h = '<p class="ch">ฉากจบ</p><h1>เธอคือนักเดินทางแบบไหน</h1>';
+      if (mixed) {
+        var key = MIXORDER.filter(function (c) { return c === a || c === b }).join('+');
+        h += '<p class="tx">' + (pass.nick ? esc(pass.nick) + ' ' : '') + 'เธอคือ <b>' + esc(MIX[key] || '') + '</b> บางคนเดินมาตลอดทางโดยเลือกสลับไปมาระหว่างสองแบบ นั่นไม่ใช่เรื่องแปลก</p>';
+        h += block(a, ENDINGS[a].n, ENDINGS[a].d) + block(b, ENDINGS[b].n, ENDINGS[b].d)
+      }
+      else { if (pass.nick) h += '<p class="tx">' + esc(pass.nick) + '</p>'; h += block(a, ENDINGS[a].n, ENDINGS[a].d) }
+      h += '<p class="tx">ไม่ว่าเธอจะเป็นนักเดินทางแบบไหน เมืองนี้ยังมีที่ว่างรออยู่</p><button class="go" id="join">สมัครสมาชิก รับข่าวกิจกรรม SDM และข้อมูลทุนการศึกษา</button><button class="go alt" id="again">เล่นอีกครั้ง</button>';
+      if (location.hash === '#debug') h += '<p class="dbg">' + JSON.stringify(sc) + '\n' + JSON.stringify(picks) + '\n' + JSON.stringify(careers) + '\n' + JSON.stringify(pass) + '</p>';
+      app.innerHTML = h;
+      $('#join').onclick = function () {/* TODO: ใส่ลิงก์สมัครสมาชิกจริงของ SDM */alert('ใส่ลิงก์สมัครสมาชิกตรงนี้') };
+      $('#again').onclick = function () { start() }
+    }
+
+    function start() {
+      reset(); document.body.classList.add('cover');
+      app.innerHTML = '<div class="cv"><div class="lg" id="lgc">Imagine City</div><h1 class="title"></h1><button class="go" id="st">เริ่มออกเดินทาง</button></div>';
+      setLogo($('#lgc'), LOGO.cover);   // <-- add this line
+      $('#st').onclick = function () { document.body.classList.remove('cover'); show() }
+    }
+    /* ===== LOGO: head = small logo on every page, cover = large logo on the first page. '' keeps the text. ===== */
+    var LOGO = { head: 'sublogo.png', cover: 'mainlogo.png' };
+    function setLogo(el, src) {
+      if (!el || !src) return;
+      el.innerHTML = '<img alt="Imagine City" src="' + esc(src) + '" onerror="this.parentNode.textContent=\'Imagine City\'">';
+    }
+    setLogo($('#lgh'), LOGO.head);
+    /* ===== DEV MODE: open the page with #dev, click any illustration circle, pick a PNG to preview it in place ===== */
+    function devSync() { document.body.classList.toggle('dev', location.hash === '#dev') }
+    devSync(); addEventListener('hashchange', devSync);
+    document.addEventListener('click', function (e) {
+      if (location.hash !== '#dev') return; var b = e.target.closest('.ill[data-k]'); if (!b || !b.dataset.k) return;
+      var k = b.dataset.k, i = document.createElement('input'); i.type = 'file'; i.accept = 'image/png,image/*';
+      i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { ILL[k] = r.result; show() }; r.readAsDataURL(f) }; i.click()
+    });
+
+    /* ================= PATCH JS (merged) ================= */
+    var tm = null;   /* timer for chapter openers */
+
+    /* fade out the current scene, then run f (used by every "next") */
+    function leave(f) {
+      clearTimeout(tm);
+      app.onclick = null;
+      app.classList.remove('in');
+      app.classList.add('out');
+      setTimeout(function () { app.classList.remove('out'); f(); }, 450);
+    }
+    function next() { leave(function () { qi++; stg = 0; show(); }); }
+
+    /* wrap show(): replay the entrance animation after every render */
+    var _show0 = show;
+    show = function () {
+      clearTimeout(tm); app.onclick = null;
+      _show0();
+      app.classList.remove('in'); void app.offsetWidth; app.classList.add('in');
+    };
+
+    /* progress: drives width + gradient size; colour is revealed at the tip */
+    function setTone(p) {
+      var b = $('#pb'), c = Math.max(0, (p - .45) / .55);   /* page glow starts after ~45% */
+      b.style.width = Math.round(p * 100) + '%';
+      b.style.backgroundSize = (100 / Math.max(p, .02)) + '% 100%';
+      b.style.filter = '';
+      document.body.style.setProperty('--p', c);
+      document.body.style.setProperty('--sat', Math.round(c * 65) + '%');
+    }
+
+    /* chapter opener: no button. title (3s) -> illustration + story (4s). tap to skip */
+    function pre(h, go) {
+      if (!h || stg >= (h[2] ? 2 : 1)) { go(); return; }
+      var ms = stg === 0 ? 3000 : 4000;
+      if (stg === 0) {
+        app.innerHTML = '<div class="cp hold" style="--t:' + ms + 'ms"><h1 class="big">Chapter ' + NUM[h[0] - 1] + '</h1><p class="sub">' + esc(h[1]) + '</p></div>';
+      } else {
+        app.innerHTML = '<div class="cp hold" style="padding-top:4vh;--t:' + ms + 'ms">' + animBox('ch' + h[0]) + '<p class="sub">' + esc(h[2]) + '</p></div>';
+        var vid = app.querySelector('video');
+if (vid) { vid.muted = true; var pp = vid.play(); if (pp && pp.catch) pp.catch(function () { }); }
+      }
+      var adv = function () { clearTimeout(tm); app.onclick = null; stg++; show(); };
+      tm = setTimeout(adv, ms);
+      app.onclick = adv;
+    }
+
+    /* choices: click -> fill sweeps left to right -> settles dark -> auto continue (1.05s) */
+    function card(head, q, ops) {
+      app.innerHTML = '<div class="cd">' + illBox(head) + '<div><p class="tx">' + esc(q) + '</p><div id="ol"></div></div></div>';
+      var done = false;
+      ops.forEach(function (o, i) {
+        var b = document.createElement('button');
+        b.className = 'opt'; b.style.setProperty('--d', (200 + i * 90) + 'ms');
+        b.innerHTML = '<span>' + esc(o.t) + '</span>';
+        b.onclick = function () {
+          if (done) return; done = true;
+          b.classList.add('fill');
+          document.querySelectorAll('.opt').forEach(function (e) { if (e !== b) e.classList.add('dim'); });
+          setTimeout(o.f, 1050);
+        };
+        $('#ol').appendChild(b);
+      });
+    }
+
+    /* ---------- final result (matches the mock-up) ---------- */
+    var COL = { DGA: '#d6457a', DGD: '#1f9e8f', IGD: '#5b3b8c', AFX: '#2f6fc0', DEN: '#e07a2f' };
+    function result(m) {
+      var c = CHAR[m], E = ENDINGS[m];
+      return '<section class="rs" style="--rc:' + COL[m] + '">' +
+        '<h1 class="rs-name">' + esc(c.a) + '</h1>' +
+        '<div class="rs-ill">' + (c.img ? '<img alt="" src="' + esc(c.img) + '">' : '<span>*Mask*</span>') + '</div>' +
+        '<p class="rs-w">' + esc(c.w) + '</p>' +
+        '<h2 class="rs-t">' + esc(E.n) + '</h2>' +
+        '<p class="rs-d">' + esc(E.d) + '</p>' +
+        '<div class="rs-j">' + jobsHtml(m) + '</div>' +
+        '<p class="rs-m">เรียนได้ที่: <b>สาขา ' + esc(MJ[m]) + '</b> (School of Digital Media)</p>' +
+        '</section>';
+    }
+    function ending() {
+      var r = rank(), a = r[0], b = r[1], mixed = sc[a] - sc[b] <= 1;
+      var h = '<div class="res"><p class="rs-eye">' + (pass.nick ? esc(pass.nick) + ' · ' : '') + 'เธอคือนักเดินทางแบบ....</p>';
+      if (mixed) {
+        var key = MIXORDER.filter(function (c) { return c === a || c === b; }).join('+');
+        h += '<p class="tx" style="font-size:15px">เธอคือ <b>' + esc(MIX[key] || '') + '</b> เดินมาตลอดทางโดยสลับไปมาระหว่างสองแบบ ซึ่งไม่ใช่เรื่องแปลก</p>';
+        h += result(a) + result(b);
+      } else { h += result(a); }
+      h += '<p class="tx">ไม่ว่าเธอจะเป็นนักเดินทางแบบไหน เมืองนี้ยังมีที่ว่างรออยู่</p>' +
+        '<div class="btns"><button class="go" id="join">สมัครสมาชิก รับข่าวกิจกรรม SDM และข้อมูลทุนการศึกษา</button>' +
+        '<button class="go alt" id="again">เล่นอีกครั้ง</button></div></div>';
+      if (location.hash === '#debug') h += '<p class="dbg">' + JSON.stringify(sc) + '\n' + JSON.stringify(picks) + '\n' + JSON.stringify(careers) + '\n' + JSON.stringify(pass) + '</p>';
+      app.innerHTML = h;
+      $('#join').onclick = function () { alert('ใส่ลิงก์สมัครสมาชิกตรงนี้'); };
+      $('#again').onclick = function () { leave(start); };
+    }
+
+    /* ---------- progress bar: gradient pinned to full track width (px) ---------- */
+    var lastP = 0;
+    function setTone(p) {
+      lastP = p;
+      var b = $('#pb'), track = b.parentNode.clientWidth, c = Math.max(0, (p - .45) / .55);
+      b.style.width = Math.round(p * 100) + '%';
+      b.style.backgroundSize = track + 'px 100%';
+      document.body.style.setProperty('--p', c);
+      document.body.style.setProperty('--sat', Math.round(c * 65) + '%');
+    }
+    addEventListener('resize', function () { setTone(lastP); });
+
+    /* ---------- optional back / forward ---------- */
+    var hist = [], fwd = [], lastSnap = null;
+    function snap() {
+      return {
+        qi: qi, stg: stg, total: total, queue: queue.slice(),
+        sc: Object.assign({}, sc), picks: picks.slice(),
+        careers: Object.assign({}, careers), pass: Object.assign({}, pass)
+      };
+    }
+    function restore(s) {
+      qi = s.qi; stg = s.stg; total = s.total; queue = s.queue.slice();
+      sc = Object.assign({}, s.sc); picks = s.picks.slice();
+      careers = Object.assign({}, s.careers); pass = Object.assign({}, s.pass);
+    }
+    function navUpdate() {
+      $('#nbk').disabled = !hist.length;
+      $('#nfw').disabled = !fwd.length;
+    }
+    function goBack() {
+      if (!hist.length) return;
+      fwd.push(lastSnap); var s = hist.pop();
+      leave(function () { restore(s); show(); });
+    }
+    function goFwd() {
+      if (!fwd.length) return;
+      hist.push(lastSnap); var s = fwd.pop();
+      leave(function () { restore(s); show(); });
+    }
+    (function () {
+      var n = document.createElement('div'); n.className = 'nav';
+      n.innerHTML =
+        '<button id="nbk" aria-label="ย้อนกลับ" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+        '<button id="nfw" aria-label="ไปข้างหน้า" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>';
+      document.body.appendChild(n);
+      $('#nbk').onclick = goBack; $('#nfw').onclick = goFwd;
+    })();
+
+    /* snapshot at the start of every screen (before the answer changes any state) */
+    var _showN = show;
+    show = function () { lastSnap = snap(); _showN(); navUpdate(); };
+
+    /* answering = a new path, so forward history is cleared */
+    next = function () {
+      if (lastSnap) hist.push(lastSnap);
+      fwd = [];
+      leave(function () { qi++; stg = 0; show(); });
+    };
+
+    var _resetN = reset;
+    reset = function () { _resetN(); hist = []; fwd = []; lastSnap = null; };
+
+    /* ---------- save result as an image ---------- */
+    function loadImg(src) {
+      return new Promise(function (res) {
+        if (!src) return res(null);
+        var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src;
+      });
+    }
+    function wrapText(ctx, t, maxW) {
+      var seg = (window.Intl && Intl.Segmenter)
+        ? Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(t), function (s) { return s.segment; })
+        : t.split('');
+      var lines = [], line = '';
+      seg.forEach(function (w) {
+        if (ctx.measureText(line + w).width > maxW && line) { lines.push(line.trim()); line = w; } else line += w;
+      });
+      if (line.trim()) lines.push(line.trim());
+      return lines;
+    }
+    function center(ctx, text, y, font, color, lh, maxW) {
+      ctx.font = font; ctx.fillStyle = color; ctx.textAlign = 'center';
+      wrapText(ctx, text, maxW).forEach(function (l) { ctx.fillText(l, 540, y); y += lh; });
+      return y;
+    }
+    async function buildResultCanvas() {
+      await Promise.all(['500 30px Prompt', '700 30px Prompt', '400 30px Prompt'].map(function (f) { return document.fonts.load(f, 'ก'); })).catch(function () { });
+      var W = 1080, MAXW = W - 160, cv = document.createElement('canvas'); cv.width = W; cv.height = 5000;
+      var ctx = cv.getContext('2d'), INK = '#2a2a30', MUTE = '#6b6b75';
+      ctx.fillStyle = '#ececec'; ctx.fillRect(0, 0, W, 5000);
+      ctx.textBaseline = 'alphabetic';
+      var y = 110, eye = document.querySelector('.rs-eye');
+      y = center(ctx, eye ? eye.textContent : '', y, '500 32px Prompt, sans-serif', MUTE, 46, MAXW);
+      var mix = document.querySelector('.res > .tx');
+      if (mix && mix.previousElementSibling && mix.previousElementSibling.classList.contains('rs-eye') && mix.textContent.indexOf('เดินมาตลอดทาง') > -1)
+        y = center(ctx, mix.textContent, y + 10, '400 28px Prompt, sans-serif', INK, 42, MAXW);
+      y += 30;
+      var secs = document.querySelectorAll('.rs');
+      for (var k = 0; k < secs.length; k++) {
+        var s = secs[k], col = getComputedStyle(s).getPropertyValue('--rc').trim() || '#5b3b8c';
+        y = center(ctx, s.querySelector('.rs-name').textContent, y + 30, '700 56px Prompt, sans-serif', INK, 70, MAXW);
+        var im = s.querySelector('.rs-ill img'), img = await loadImg(im && im.getAttribute('src'));
+        if (img) {
+          var box = 520, r = Math.min(box / img.width, box / img.height), w = img.width * r, h = img.height * r;
+          ctx.drawImage(img, (W - w) / 2, y + 10, w, h); y += h + 40;
+        }
+        y = center(ctx, s.querySelector('.rs-w').textContent, y + 20, '400 26px Prompt, sans-serif', MUTE, 42, MAXW);
+        y = center(ctx, s.querySelector('.rs-t').textContent, y + 36, '700 46px Prompt, sans-serif', col, 62, MAXW);
+        y = center(ctx, s.querySelector('.rs-d').textContent, y + 6, '400 28px Prompt, sans-serif', INK, 44, MAXW);
+        /* job pills */
+        ctx.font = '400 24px Prompt, sans-serif';
+        var jobs = [].map.call(s.querySelectorAll('.job'), function (j) { return { t: j.textContent, first: j.classList.contains('first') }; });
+        var rows = [], row = [], rw = 0, GAP = 12, PADX = 22;
+        jobs.forEach(function (j) {
+          j.w = ctx.measureText(j.t).width + PADX * 2;
+          if (rw + j.w > MAXW && row.length) { rows.push(row); row = []; rw = 0; }
+          row.push(j); rw += j.w + GAP;
+        });
+        if (row.length) rows.push(row);
+        y += 30;
+        rows.forEach(function (rowJ) {
+          var tw = rowJ.reduce(function (a, j) { return a + j.w + GAP; }, -GAP), x = (W - tw) / 2;
+          rowJ.forEach(function (j) {
+            ctx.beginPath(); ctx.roundRect(x, y, j.w, 50, 25);
+            ctx.fillStyle = '#f6f6f7'; ctx.fill();
+            ctx.lineWidth = j.first ? 3 : 1.5; ctx.strokeStyle = j.first ? col : '#c9c9cf'; ctx.stroke();
+            ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText(j.t, x + PADX, y + 34);
+            x += j.w + GAP;
+          });
+          y += 62;
+        });
+        y = center(ctx, s.querySelector('.rs-m').textContent, y + 24, '400 28px Prompt, sans-serif', INK, 42, MAXW);
+        y += 50;
+      }
+      y = center(ctx, 'Imagine City · School of Digital Media', y + 10, '500 26px Prompt, sans-serif', MUTE, 40, MAXW);
+      y += 70;
+      var out = document.createElement('canvas'); out.width = W; out.height = Math.ceil(y);
+      out.getContext('2d').drawImage(cv, 0, 0);
+      return out;
+    }
+    async function saveResult(btn) {
+      var old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างภาพ...';
+      try {
+        var cv = await buildResultCanvas();
+        var blob = await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
+        var file = new File([blob], 'imagine-city-result.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
+          await navigator.share({ files: [file], title: 'Imagine City' });   /* mobile: share sheet has "Save Image" */
+        } else {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'imagine-city-result.png';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        }
+      } catch (e) {
+        if (e && e.name !== 'AbortError') alert('บันทึกภาพไม่สำเร็จ (ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้เปิดผ่านเว็บเซิร์ฟเวอร์แทน)');
+      }
+      btn.disabled = false; btn.textContent = old;
+    }
+
+    /* add the save button to the result page */
+    var _endN = ending;
+    ending = function () {
+      _endN();
+      var box = document.querySelector('.res > .btns'); if (!box) return;
+      var b = document.createElement('button'); b.className = 'go'; b.id = 'save'; b.textContent = 'บันทึกผลลัพธ์เป็นรูปภาพ';
+      b.onclick = function () { saveResult(b); };
+      box.insertBefore(b, box.firstChild);
+    };
+    /* ---------- click sound ---------- */
+    var SFX = {
+      src: 'sound effect/humordome-magic-button-click-453258.mp3',
+      vol: 1,     /* 0 to 1 */
+      hold: 1200,   /* ms at full volume before fading (the file is 5s long, so we fade it out) */
+      fade: 800     /* ms fade-out length */
+    };
+    var sfx = new Audio(SFX.src), sfxT = null;
+    sfx.preload = 'auto';
+
+    function playClick() {
+      clearInterval(sfxT);
+      sfx.pause(); sfx.currentTime = 0; sfx.volume = SFX.vol;
+      var p = sfx.play(); if (p && p.catch) p.catch(function () { });   /* ignore if the browser blocks it */
+      var t0 = Date.now();
+      sfxT = setInterval(function () {
+        var t = Date.now() - t0 - SFX.hold; if (t <= 0) return;
+        var v = SFX.vol * (1 - t / SFX.fade);
+        if (v <= 0) { sfx.pause(); clearInterval(sfxT); } else sfx.volume = v;
+      }, 30);
+    }
+
+    /* one listener covers choices, arrows, back/forward, and all main buttons */
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.opt, .go, .arw, .nav button');
+      if (!b || b.disabled || b.classList.contains('fill') || b.classList.contains('dim')) return;
+      playClick();
+    }, true);
+
+    /* ---------- chapter transition sound ---------- */
+    var CSFX = {
+      src: 'sound effect/soundzee-magical-sparkle-rise-fx-356090.mp3',
+      vol: 1,        /* 0 to 1 */
+      fromChapter: 2,/* 2 = only BETWEEN chapters (Chapter Two to Five). Set to 1 to also play on Chapter One */
+      hold: 3500,    /* ms at full volume (file is ~5s) */
+      fade: 1200     /* ms fade-out */
+    };
+    var csfx = new Audio(CSFX.src), csfxT = null, csfxUnlocked = false;
+    csfx.preload = 'auto';
+    csfx.onerror = function () { console.warn('Chapter sound failed to load:', csfx.src); };
+
+    /* mobile browsers only allow audio that was "unlocked" by a tap, so do it once on the first click */
+    document.addEventListener('click', function () {
+      if (csfxUnlocked) return; csfxUnlocked = true;
+      csfx.muted = true;
+      var p = csfx.play();
+      if (p && p.then) p.then(function () { csfx.pause(); csfx.currentTime = 0; csfx.muted = false; }).catch(function () { csfx.muted = false; });
+      else csfx.muted = false;
+    }, true);
+
+    function playChapter() {
+      /* stop the click sound so the two don't overlap */
+      if (typeof sfx !== 'undefined') { clearInterval(sfxT); sfx.pause(); }
+      clearInterval(csfxT);
+      csfx.pause(); csfx.currentTime = 0; csfx.volume = CSFX.vol;
+      var p = csfx.play(); if (p && p.catch) p.catch(function () { });
+      var t0 = Date.now();
+      csfxT = setInterval(function () {
+        var t = Date.now() - t0 - CSFX.hold; if (t <= 0) return;
+        var v = CSFX.vol * (1 - t / CSFX.fade);
+        if (v <= 0) { csfx.pause(); clearInterval(csfxT); } else csfx.volume = v;
+      }, 30);
+    }
+
+    /* play once when a chapter title screen appears (stg === 0 = the "Chapter X" page) */
+    var _preChap = pre;
+    pre = function (h, go) {
+      if (h && stg === 0 && h[0] >= CSFX.fromChapter) playChapter();
+      _preChap(h, go);
+    };
+
+    /* ---------- background ambient + master sound toggle ---------- */
+    var AMB = {
+      src: 'sound effect/siarhei_korbut-mystical-zen-loop-508953.mp3',  /* <-- your ambient file */
+      vol: 0.25,                        /* 0 to 1, keep it low so clicks stay audible */
+      fadeIn: 2500                      /* ms */
+    };
+    var amb = new Audio(AMB.src), ambT = null, ambStarted = false, soundOn = true;
+    amb.loop = true; amb.preload = 'auto';
+    amb.onerror = function () { console.warn('Ambient failed to load:', amb.src); };
+
+    /* remember the choice between visits */
+    try { soundOn = localStorage.getItem('ic_sound') !== 'off'; } catch (e) { }
+
+    function ambFade(to, ms, done) {
+      clearInterval(ambT);
+      var from = amb.volume, t0 = Date.now();
+      ambT = setInterval(function () {
+        var k = Math.min(1, (Date.now() - t0) / ms);
+        amb.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+        if (k >= 1) { clearInterval(ambT); if (done) done(); }
+      }, 40);
+    }
+    function ambStart() {
+      if (!soundOn) return;
+      amb.volume = 0;
+      var p = amb.play(); if (p && p.catch) p.catch(function () { });
+      ambFade(AMB.vol, AMB.fadeIn);
+    }
+
+    /* browsers block audio until a tap, so start on the first click anywhere */
+    document.addEventListener('click', function () {
+      if (ambStarted) return; ambStarted = true; ambStart();
+    }, true);
+
+    /* silence click + chapter sounds when off (wraps the existing functions) */
+    var _playClick = playClick;
+    playClick = function () { if (soundOn) _playClick(); };
+    var _playChapter = playChapter;
+    playChapter = function () { if (soundOn) _playChapter(); };
+
+    /* pause when the tab is hidden, resume when back */
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) amb.pause();
+      else if (soundOn && ambStarted) { var p = amb.play(); if (p && p.catch) p.catch(function () { }); }
+    });
+
+    /* the toggle button */
+    (function () {
+      var b = document.createElement('button');
+      b.className = 'snd'; b.id = 'snd';
+      b.innerHTML =
+        '<svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>' +
+        '<svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+      document.body.appendChild(b);
+
+      function render() {
+        b.classList.toggle('muted', !soundOn);
+        b.setAttribute('aria-label', soundOn ? 'ปิดเสียง' : 'เปิดเสียง');
+        b.setAttribute('aria-pressed', String(!soundOn));
+      }
+      b.onclick = function () {
+        soundOn = !soundOn;
+        try { localStorage.setItem('ic_sound', soundOn ? 'on' : 'off'); } catch (e) { }
+        if (soundOn) {
+          if (ambStarted) ambStart();
+        } else {
+          /* kill everything immediately */
+          clearInterval(ambT); amb.pause();
+          if (typeof sfx !== 'undefined') { clearInterval(sfxT); sfx.pause(); }
+          if (typeof csfx !== 'undefined') { clearInterval(csfxT); csfx.pause(); }
+        }
+        render();
+      };
+      render();
+    })();
+
+    /* ---------- animated chapter illustrations (opening pages only) ---------- */
+    var ANIM = {
+      ch1: 'illustration/1.1.webm',
+      ch2: 'illustration/2.1.webm',
+      ch3: 'illustration/3.1.webm',
+      ch4: 'illustration/4.1.webm',
+      ch5: 'illustration/5.1.webm'
+      /* leave one out or set '' to keep the static PNG for that chapter */
+    };
+
+    function animBox(k) {
+      var a = ANIM[k], png = illSrc(k);
+      if (!a) return illBox(k);                       /* no animation -> normal PNG */
+      var inner;
+      if (/\.(webm|mp4)$/i.test(a)) {
+        inner = '<video autoplay muted loop playsinline preload="auto" poster="' + esc(png) + '" ' +
+          'src="' + esc(a) + '" ' +
+          'onerror="var i=document.createElement(\'img\');i.src=\'' + esc(png) + '\';this.replaceWith(i)"></video>';
+      } else {                                        /* .gif / .apng / animated .webp */
+        inner = '<img alt="" src="' + esc(a) + '" onerror="this.src=\'' + esc(png) + '\'">';
+      }
+      return '<div class="ill" data-k="' + esc(k) + '">' + inner + '</div>';
+    }
+
+    /* preload so the animation is ready when the chapter appears */
+    Object.keys(ANIM).forEach(function (k) {
+      if (/\.(webm|mp4)$/i.test(ANIM[k] || '')) { var v = document.createElement('video'); v.preload = 'auto'; v.src = ANIM[k]; }
+      else if (ANIM[k]) { new Image().src = ANIM[k]; }
+    });
+
+    /* ---------- corner background videos that fade with progress ---------- */
+var BGV = {
+  left:  'illustration/bg1.webm',   /* <-- adjust the paths to where you put the files */
+  right: 'illustration/bg2.webm',
+  start: 1,                      /* opacity at 0% progress */
+  end:   0                       /* opacity at 100% progress (set 0.15 to keep a faint trace) */
+};
+var bgVids = [];
+['l', 'r'].forEach(function (side) {
+  var d = document.createElement('div');
+  d.className = 'bgc ' + side;
+  d.setAttribute('aria-hidden', 'true');
+  var v = document.createElement('video');
+  v.src = side === 'l' ? BGV.left : BGV.right;
+  v.autoplay = true; v.loop = true; v.muted = true; v.playsInline = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
+  v.onerror = function () { d.style.display = 'none'; };   /* hide quietly if the file is missing */
+  d.appendChild(v);
+  document.body.appendChild(d);
+  bgVids.push(v);
+  var pp = v.play(); if (pp && pp.catch) pp.catch(function () { });
+});
+
+/* hook into the progress bar: opacity follows progress */
+var _setToneBG = setTone;
+setTone = function (p) {
+  _setToneBG(p);
+  var o = BGV.start + (BGV.end - BGV.start) * Math.min(1, Math.max(0, p));
+  document.body.style.setProperty('--bgo', o.toFixed(3));
+  /* stop decoding once it's invisible, resume if the player goes back */
+  bgVids.forEach(function (v) {
+    if (o <= 0.02) v.pause();
+    else if (v.paused && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var pp = v.play(); if (pp && pp.catch) pp.catch(function () { });
+    }
+  });
+};
+
+/* some mobile browsers block autoplay until the first tap, so retry then */
+document.addEventListener('click', function () {
+  bgVids.forEach(function (v) {
+    if (v.paused && parseFloat(getComputedStyle(document.body).getPropertyValue('--bgo') || 1) > 0.02) {
+      var pp = v.play(); if (pp && pp.catch) pp.catch(function () { });
+    }
+  });
+}, { once: true, capture: true });
+
+    start();
+  </script>
+</body>
+
+</html>
